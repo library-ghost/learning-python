@@ -63,64 +63,79 @@ users = [
     }
 ]
 
-def validate_user(user):
+class User:
+    
+    def __init__(
+        self,
+        name: str,
+        email: str,
+        password: str,
+        age: int
+    ):
+        self.name = name
+        self.email = email
+        self.password = password
+        self.age = age
+
+def validate_user(user: dict) -> list[str]:
+    errors = []
+
     validators = [
-        validate_name(user.get("name")),
-        validate_email(user.get("email")),
-        validate_password(user.get("password")),
-        validate_age(user.get("age"))
+        (validate_name, user.get("name")),
+        (validate_email, user.get("email")),
+        (validate_password, user.get("password")),
+        (validate_age, user.get("age")),
     ]
 
-    return [error for error in validators if error]
-        
-        
-def validate_name(name):
-    error = ""
+    for validator, value in validators:
+        try:
+            validator(value)
+        except ValueError as error:
+            errors.append(str(error))
+
+    return errors     
+            
+def validate_name(name: str) -> None:
     if not name:
-        error = "name is required"
-    return error
+        raise ValueError("name is required")
 
-def validate_email(email):
-    error = ""
+def validate_email(email: str) -> None:
     if not email:
-        error = "email is required"
+        raise ValueError("email is required")
     elif not re.match(r"[^@]+@[^@]+\.[^@]+", email):
-        error = "invalid email"
-    return error
+        raise ValueError("invalid email")
 
-def validate_password(password):
-    error = ""
+def validate_password(password: str) -> None:
     if not password:
-        error = "password is required"
+        raise ValueError("password is required")
     elif len(password) < 8:
-        error = "password is too short"
+        raise ValueError("password is too short")
     elif not any(character.isdigit() for character in password):
-        error = "password must contain a number"
-    return error
-    
-def validate_age(age):
-    error = ""
+        raise ValueError("password must contain a number")
 
+def validate_age(age: int) -> None:
     if not age:
-        return "age is required"
-    
+        raise ValueError("age is required")
     try:
         age = int(age)
-    except ValueError:
-        return "Age must be a number"
+    except ValueError as error:
+        raise ValueError("Age must be a number") from error
 
     if age < 18:
-        error = "user is underage"
-    return error
+        raise ValueError("user is underage")    
     
-    
-for user in users:
-    print(user.get("name"))
+# validate user dict    
+for user_data in users:
 
-    errors = validate_user(user)
+    errors = validate_user(user_data)
 
     if errors:
+        print(f"Invalid user: {user_data.get('name', 'Unknown')}")
+
         for error in errors:
-            print("-", error)
+            print(f"- {error}")
+
     else:
-        print("User is valid")
+        current_user = User(**user_data)
+        print(f"Created user: {current_user.name}")
+
